@@ -1,0 +1,14 @@
+name: translator
+channels:
+  - pytorch
+  - nvidia
+  - conda-forge
+  - defaults
+dependencies:
+  - python=3.12
+  - pytorch::pytorch>=2.5.0
+  - pytorch::pytorch-cuda=12.4
+  - pip
+  - pip:
+    - transformers>=4.30.0
+    - accelerate>=0.20.0
