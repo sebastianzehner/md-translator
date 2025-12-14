@@ -4,7 +4,7 @@ Markdown Translator - AI-powered translation tool for Markdown files
 Uses Tencent Hunyuan-MT-7B for high-quality translations while preserving formatting
 """
 
-__version__ = "1.1.2"
+__version__ = "1.1.3"
 __author__ = "Sebastian"
 __license__ = "MIT"
 
@@ -329,7 +329,7 @@ class AdvancedMarkdownTranslator:
                     protected_text, protected_elements = self.protect_inline_elements(cell_content)
                     translated = self.translate_text(protected_text, source_lang, target_lang)
                     translated = self.fix_markdown_syntax(translated, protected_elements)
-                    translated = self.restore_inline_elements(translated, protected_elements)
+                    translated = self.restore_inline_elements(translated, protected_elements, source_lang, target_lang)
                     translated = self.fix_image_syntax(translated)
                     translated_cells.append(f" {translated} ")
                 else:
@@ -368,14 +368,19 @@ class AdvancedMarkdownTranslator:
 
         text = re.sub(r"!\[([^\]]*)\]\(([^\)]+)\)", replace_image, text)
 
-        # Links [text](url) - only protect URL, translate text
+        # Links [text](url) - protect completely, store for later translation
         def replace_link(match):
             link_text = match.group(1)
             url = match.group(2)
-            url_placeholder = f"__URL{counter[0]}__"
-            protected[url_placeholder] = url
+            link_placeholder = f"__LINK{counter[0]}__"
+            # Store both the link text and URL for later translation
+            protected[link_placeholder] = {
+                'type': 'link',
+                'text': link_text,
+                'url': url
+            }
             counter[0] += 1
-            return f"[{link_text}]({url_placeholder})"
+            return link_placeholder
 
         text = re.sub(r"\[([^\]]+)\]\(([^\)]+)\)", replace_link, text)
 
@@ -399,20 +404,37 @@ class AdvancedMarkdownTranslator:
 
         return text, protected
 
-    def restore_inline_elements(self, text: str, protected: Dict[str, str]) -> str:
-        """Restores protected inline elements"""
-        # Direct replacement
+    def restore_inline_elements(self, text: str, protected: Dict[str, str], source_lang: str = "de", target_lang: str = "en") -> str:
+        """Restores protected inline elements, translating link texts"""
+        # Direct replacement - handle links specially
         for placeholder, original in protected.items():
-            text = text.replace(placeholder, original)
+            # Check if this is a link object (dict with 'type': 'link')
+            if isinstance(original, dict) and original.get('type') == 'link':
+                # Translate the link text
+                link_text = original['text']
+                translated_text = self.translate_text(link_text, source_lang, target_lang)
+                # Reconstruct the link
+                restored_link = f"[{translated_text}]({original['url']})"
+                text = text.replace(placeholder, restored_link)
+            else:
+                # Normal string replacement
+                text = text.replace(placeholder, original)
 
         # Robust restoration with regex (in case placeholders were slightly modified)
         # Search for remaining placeholders and replace them
-        for placeholder_type in ["__IMGURL", "__URL", "__INLINECODE", "__HTML", "__FOOTNOTE"]:
+        for placeholder_type in ["__IMGURL", "__LINK", "__INLINECODE", "__HTML", "__FOOTNOTE"]:
             pattern = re.escape(placeholder_type) + r"\d+__"
             remaining = re.findall(pattern, text)
             for found in remaining:
                 if found in protected:
-                    text = text.replace(found, protected[found])
+                    original = protected[found]
+                    if isinstance(original, dict) and original.get('type') == 'link':
+                        link_text = original['text']
+                        translated_text = self.translate_text(link_text, source_lang, target_lang)
+                        restored_link = f"[{translated_text}]({original['url']})"
+                        text = text.replace(found, restored_link)
+                    else:
+                        text = text.replace(found, original)
 
         return text
 
@@ -513,7 +535,7 @@ class AdvancedMarkdownTranslator:
         translated = self.fix_markdown_syntax(translated, protected_elements)
 
         # Restore inline elements
-        translated = self.restore_inline_elements(translated, protected_elements)
+        translated = self.restore_inline_elements(translated, protected_elements, source_lang, target_lang)
 
         # Fix image syntax (AFTER restoration)
         translated = self.fix_image_syntax(translated)

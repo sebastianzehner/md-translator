@@ -46,6 +46,10 @@ test_*.md
 *-fp16.md
 *-fp32.md
 
+# Markdown files in root (except README.md)
+*.md
+!README.md
+
 # Test folders
 benchmark/
 
