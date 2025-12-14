@@ -4,7 +4,7 @@ Markdown Translator - AI-powered translation tool for Markdown files
 Uses Tencent Hunyuan-MT-7B for high-quality translations while preserving formatting
 """
 
-__version__ = "1.2.1"
+__version__ = "1.2.2"
 __author__ = "Sebastian"
 __license__ = "MIT"
 
@@ -15,6 +15,7 @@ from transformers import AutoTokenizer, AutoModelForCausalLM
 import torch
 from dataclasses import dataclass
 import yaml
+from datetime import datetime
 
 
 @dataclass
@@ -129,10 +130,28 @@ class AdvancedMarkdownTranslator:
         """Translates only specific fields in front matter"""
         lines = frontmatter.split("\n")
         result_lines = []
+        found_closing_dashes = False
 
         for line in lines:
             if line.strip() == "---":
+                # Add translation metadata before closing ---
+                if found_closing_dashes:
+                    # This is the closing ---, add metadata before it
+                    current_date = datetime.now().strftime("%Y-%m-%d")
+                    current_time = datetime.now().strftime("%H:%M:%S")
+
+                    # Add empty line for spacing
+                    result_lines.append("")
+                    # Add structured translation metadata
+                    result_lines.append("translation:")
+                    result_lines.append("  tool: md-translator")
+                    result_lines.append(f"  version: {__version__}")
+                    result_lines.append(f"  from: {source_lang}")
+                    result_lines.append(f"  to: {target_lang}")
+                    result_lines.append(f"  date: {current_date}")
+                    result_lines.append(f'  time: "{current_time}"')
                 result_lines.append(line)
+                found_closing_dashes = True
                 continue
 
             if ":" in line:

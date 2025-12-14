@@ -1,6 +1,6 @@
 # Markdown Translator
 
-[![Version](https://img.shields.io/badge/version-1.2.1-blue.svg)](https://git.techlab.icu/sebastianzehner/md-translator)
+[![Version](https://img.shields.io/badge/version-1.2.2-blue.svg)](https://git.techlab.icu/sebastianzehner/md-translator)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.8+-brightgreen.svg)](https://www.python.org/)
 
@@ -164,7 +164,7 @@ The translator intelligently parses Markdown into segments:
 - **Headers**: `# Heading` → Translated
 - **Paragraphs**: Regular text → Translated
 - **Lists**: Ordered and unordered → Translated
-- **Code Blocks**: ` ```code``` ` → **Not translated**
+- **Code Blocks**: \`\`\`code\`\`\` → **Not translated**
 - **Inline Code**: `` `code` `` → **Protected**
 - **Links**: `[text](url)` → Text translated, URL protected
 - **Images**: `![alt](url)` → Alt text translated, URL protected
@@ -216,11 +216,12 @@ description: "Ein toller Artikel"
 Dies ist ein **wichtiger** Text mit `Code`.
 
 ![Bild](image.jpg)
+```
 
-```python
+Code block example:
+````python
 print("Hallo Welt")
-```
-```
+````
 
 ### Output: `example.en.md`
 
@@ -235,11 +236,33 @@ description: "A great article"
 This is an **important** text with `Code`.
 
 ![Image](image.jpg)
+```
 
-```python
+Code block example:
+````python
 print("Hallo Welt")
+````
+
+## Translation Metadata
+
+Every translated file automatically includes structured metadata in the front matter that documents the translation:
+
+```yaml
+translation:
+  tool: md-translator
+  version: 1.2.2
+  from: de
+  to: en
+  date: 2025-12-14
+  time: "09:30:06"
 ```
-```
+
+This metadata:
+- Documents which tool and version was used
+- Tracks source and target languages
+- Records when the translation was created
+- Does not affect your website configuration (it's just metadata)
+- Helps you track translation history across multiple files
 
 ## Technical Details
 
