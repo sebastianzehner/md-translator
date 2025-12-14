@@ -4,7 +4,7 @@ Markdown Translator - AI-powered translation tool for Markdown files
 Uses Tencent Hunyuan-MT-7B for high-quality translations while preserving formatting
 """
 
-__version__ = "1.0.0"
+__version__ = "1.1.1"
 __author__ = "Sebastian"
 __license__ = "MIT"
 
@@ -48,11 +48,14 @@ class AdvancedMarkdownTranslator:
                 else:
                     print(f"⚠ Model distributed across: {devices}\n")
         # Fields in front matter that should be translated
+        # Supports both simple fields and nested fields (e.g., "cover.alt")
         self.translatable_frontmatter_fields = [
             "title",
             "description",
             "excerpt",
             "summary",
+            "alt",      # For cover.alt
+            "caption",  # For cover.caption
         ]
 
     def parse_frontmatter(
@@ -68,7 +71,11 @@ class AdvancedMarkdownTranslator:
                 continue
 
             if ":" in line:
-                # Finde ersten Doppelpunkt
+                # Preserve indentation
+                indent_count = len(line) - len(line.lstrip())
+                indentation = line[:indent_count]
+
+                # Find first colon
                 split_pos = line.index(":")
                 key = line[:split_pos].strip()
                 value = line[split_pos + 1 :].strip()
@@ -84,13 +91,13 @@ class AdvancedMarkdownTranslator:
                             clean_value, source_lang, target_lang
                         )
                         result_lines.append(
-                            f"{key}: {quote_char}{translated_value}{quote_char}"
+                            f"{indentation}{key}: {quote_char}{translated_value}{quote_char}"
                         )
                     else:
                         translated_value = self.translate_text(
                             value, source_lang, target_lang
                         )
-                        result_lines.append(f"{key}: {translated_value}")
+                        result_lines.append(f"{indentation}{key}: {translated_value}")
                 else:
                     # Keep line unchanged
                     result_lines.append(line)
@@ -220,6 +227,29 @@ class AdvancedMarkdownTranslator:
                 i += 1
                 continue
 
+            # Tables (Markdown tables with |)
+            if "|" in line and not in_code_block:
+                if current_paragraph:
+                    segments.extend(self._parse_paragraph("\n".join(current_paragraph)))
+                    current_paragraph = []
+
+                # Collect all consecutive table lines
+                table_lines = [line]
+                i += 1
+                while i < len(lines) and "|" in lines[i]:
+                    table_lines.append(lines[i])
+                    i += 1
+
+                # Process table
+                segments.append(
+                    MarkdownSegment(
+                        type="table",
+                        content="\n".join(table_lines),
+                        translate=True,
+                    )
+                )
+                continue
+
             # Blockquotes
             if line.strip().startswith(">"):
                 if current_paragraph:
@@ -274,6 +304,43 @@ class AdvancedMarkdownTranslator:
     def _parse_paragraph(self, text: str) -> List[MarkdownSegment]:
         """Parses a paragraph"""
         return [MarkdownSegment(type="paragraph", content=text, translate=True)]
+
+    def _translate_table(self, table_content: str, source_lang: str, target_lang: str) -> str:
+        """Translates a Markdown table while preserving structure"""
+        lines = table_content.split("\n")
+        translated_lines = []
+
+        for idx, line in enumerate(lines):
+            # Split by pipes
+            cells = line.split("|")
+
+            # Check if this is a separator line (contains only -, |, :, and spaces)
+            if idx == 1 and re.match(r'^[\s|:\-]+$', line):
+                # This is the table separator - keep as is
+                translated_lines.append(line)
+                continue
+
+            # Translate each cell
+            translated_cells = []
+            for cell in cells:
+                cell_content = cell.strip()
+                if cell_content:
+                    # Protect and translate
+                    protected_text, protected_elements = self.protect_inline_elements(cell_content)
+                    translated = self.translate_text(protected_text, source_lang, target_lang)
+                    translated = self.fix_markdown_syntax(translated, protected_elements)
+                    translated = self.restore_inline_elements(translated, protected_elements)
+                    translated = self.fix_image_syntax(translated)
+                    translated_cells.append(f" {translated} ")
+                else:
+                    # Empty cell (likely the first/last | in the line)
+                    translated_cells.append("")
+
+            # Reconstruct the line
+            translated_line = "|".join(translated_cells)
+            translated_lines.append(translated_line)
+
+        return "\n".join(translated_lines)
 
     def protect_inline_elements(self, text: str) -> Tuple[str, Dict[str, str]]:
         """Protects inline Markdown elements from translation"""
@@ -426,6 +493,9 @@ class AdvancedMarkdownTranslator:
 
         if segment.type == "empty_line":
             return ""
+
+        if segment.type == "table":
+            return self._translate_table(segment.content, source_lang, target_lang)
 
         if not segment.translate:
             return segment.content

@@ -46,6 +46,9 @@ test_*.md
 *-fp16.md
 *-fp32.md
 
+# Test folders
+benchmark/
+
 # Logs
 *.log
 
