@@ -4,7 +4,7 @@ Markdown Translator - AI-powered translation tool for Markdown files
 Uses Tencent Hunyuan-MT-7B for high-quality translations while preserving formatting
 """
 
-__version__ = "1.1.1"
+__version__ = "1.1.2"
 __author__ = "Sebastian"
 __license__ = "MIT"
 
@@ -325,7 +325,7 @@ class AdvancedMarkdownTranslator:
             for cell in cells:
                 cell_content = cell.strip()
                 if cell_content:
-                    # Protect and translate
+                    # Cell has content - translate it
                     protected_text, protected_elements = self.protect_inline_elements(cell_content)
                     translated = self.translate_text(protected_text, source_lang, target_lang)
                     translated = self.fix_markdown_syntax(translated, protected_elements)
@@ -333,8 +333,9 @@ class AdvancedMarkdownTranslator:
                     translated = self.fix_image_syntax(translated)
                     translated_cells.append(f" {translated} ")
                 else:
-                    # Empty cell (likely the first/last | in the line)
-                    translated_cells.append("")
+                    # Empty cell - preserve original spacing
+                    # This handles both truly empty cells and cells with only whitespace
+                    translated_cells.append(cell)
 
             # Reconstruct the line
             translated_line = "|".join(translated_cells)
