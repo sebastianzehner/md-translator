@@ -1,6 +1,6 @@
 # Markdown Translator
 
-[![Version](https://img.shields.io/badge/version-1.2.0-blue.svg)](https://git.techlab.icu/sebastianzehner/md-translator)
+[![Version](https://img.shields.io/badge/version-1.2.1-blue.svg)](https://git.techlab.icu/sebastianzehner/md-translator)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.8+-brightgreen.svg)](https://www.python.org/)
 

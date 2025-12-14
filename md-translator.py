@@ -4,7 +4,7 @@ Markdown Translator - AI-powered translation tool for Markdown files
 Uses Tencent Hunyuan-MT-7B for high-quality translations while preserving formatting
 """
 
-__version__ = "1.2.0"
+__version__ = "1.2.1"
 __author__ = "Sebastian"
 __license__ = "MIT"
 
@@ -155,6 +155,8 @@ class AdvancedMarkdownTranslator:
                         translated_value = self.translate_text(
                             clean_value, source_lang, target_lang
                         )
+                        # Remove trailing colon (common translation error)
+                        translated_value = translated_value.rstrip(':')
                         result_lines.append(
                             f"{indentation}{key}: {quote_char}{translated_value}{quote_char}"
                         )
@@ -162,7 +164,14 @@ class AdvancedMarkdownTranslator:
                         translated_value = self.translate_text(
                             value, source_lang, target_lang
                         )
-                        result_lines.append(f"{indentation}{key}: {translated_value}")
+                        # Remove trailing colon (common translation error)
+                        translated_value = translated_value.rstrip(':')
+
+                        # If translated value contains colon, wrap in quotes for YAML safety
+                        if ':' in translated_value:
+                            result_lines.append(f'{indentation}{key}: "{translated_value}"')
+                        else:
+                            result_lines.append(f"{indentation}{key}: {translated_value}")
                 else:
                     # Keep line unchanged
                     result_lines.append(line)
