@@ -1,6 +1,6 @@
 # Markdown Translator
 
-[![Version](https://img.shields.io/badge/version-1.1.3-blue.svg)](https://git.techlab.icu/sebastianzehner/md-translator)
+[![Version](https://img.shields.io/badge/version-1.2.0-blue.svg)](https://git.techlab.icu/sebastianzehner/md-translator)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.8+-brightgreen.svg)](https://www.python.org/)
 
@@ -93,6 +93,50 @@ The script expects input files to follow the pattern: `filename.LANG.md`
 - `blogpost.de.md` → `blogpost.en.md` (German to English)
 - `article.en.md` → `article.es.md` (English to Spanish)
 - `guide.es.md` → `guide.fr.md` (Spanish to French)
+
+## Configuration (Optional)
+
+You can create a `md-translator.config.yml` file in the same directory as the script to enable advanced features.
+
+### URL Rewriting for Multilingual Blogs
+
+If you have a multilingual blog with language-specific URL paths (e.g., `/de/posts/...` for German, `/posts/...` for English), the translator can automatically rewrite internal links to match the target language.
+
+**Configuration Example:**
+
+Create a `md-translator.config.yml` file:
+
+```yaml
+# Markdown Translator Configuration
+url_rewriting:
+  # Enable URL rewriting (default: false)
+  enabled: true
+
+  # Language-specific URL patterns
+  # Define the path prefix for each language
+  # Use empty string "" for no prefix (e.g., English as main language)
+  patterns:
+    de: /de    # German: /de/posts/...
+    en: ""     # English: /posts/... (no prefix)
+    es: /es    # Spanish: /es/posts/...
+    fr: /fr    # French: /fr/posts/...
+```
+
+**How It Works:**
+
+When translating from German (`de`) to English (`en`):
+- Source URL: `/de/posts/my-article`
+- Target URL: `/posts/my-article` (prefix removed)
+
+When translating from German (`de`) to Spanish (`es`):
+- Source URL: `/de/posts/my-article`
+- Target URL: `/es/posts/my-article` (prefix changed)
+
+**Important Notes:**
+- Only internal links (starting with `/`) are rewritten
+- Image URLs (`.jpg`, `.png`, `.webp`, etc.) are **not** rewritten
+- External links (starting with `http://` or `https://`) are **not** rewritten
+- The feature is **opt-in** - disabled by default
 
 ## Supported Languages
 

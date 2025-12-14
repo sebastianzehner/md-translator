@@ -1,0 +1,23 @@
+# Markdown Translator Configuration
+# Optional configuration file for advanced features
+
+# URL Rewriting for multilingual blogs
+# Adjusts internal links based on target language
+url_rewriting:
+  # Enable URL rewriting (default: false)
+  enabled: true
+
+  # Language-specific URL patterns
+  # Define the path prefix for each language
+  # Use empty string "" for no prefix (e.g., English as main language)
+  patterns:
+    de: /de    # German: /de/posts/...
+    en: ""     # English: /posts/... (no prefix)
+    es: /es    # Spanish: /es/posts/...
+    fr: /fr    # French: /fr/posts/...
+    # Add more languages as needed
+
+# Example:
+# Source (de): /de/posts/my-article
+# Target (en): /posts/my-article
+# Target (es): /es/posts/my-article

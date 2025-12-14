@@ -4,15 +4,17 @@ Markdown Translator - AI-powered translation tool for Markdown files
 Uses Tencent Hunyuan-MT-7B for high-quality translations while preserving formatting
 """
 
-__version__ = "1.1.3"
+__version__ = "1.2.0"
 __author__ = "Sebastian"
 __license__ = "MIT"
 
 import re
-from typing import List, Tuple, Dict
+import os
+from typing import List, Tuple, Dict, Optional
 from transformers import AutoTokenizer, AutoModelForCausalLM
 import torch
 from dataclasses import dataclass
+import yaml
 
 
 @dataclass
@@ -26,7 +28,7 @@ class MarkdownSegment:
 
 
 class AdvancedMarkdownTranslator:
-    def __init__(self, model_name="tencent/Hunyuan-MT-7B", verbose=True):
+    def __init__(self, model_name="tencent/Hunyuan-MT-7B", verbose=True, config_file="md-translator.config.yml"):
         if verbose:
             print(f"Loading translation model: {model_name}")
 
@@ -47,6 +49,12 @@ class AdvancedMarkdownTranslator:
                     print(f"✓ Model fully loaded on GPU\n")
                 else:
                     print(f"⚠ Model distributed across: {devices}\n")
+
+        # Load configuration
+        self.config = self._load_config(config_file)
+        if verbose and self.config.get('url_rewriting', {}).get('enabled', False):
+            print(f"✓ URL rewriting enabled\n")
+
         # Fields in front matter that should be translated
         # Supports both simple fields and nested fields (e.g., "cover.alt")
         self.translatable_frontmatter_fields = [
@@ -57,6 +65,63 @@ class AdvancedMarkdownTranslator:
             "alt",      # For cover.alt
             "caption",  # For cover.caption
         ]
+
+    def _load_config(self, config_file: str) -> dict:
+        """Loads configuration from YAML file"""
+        if not os.path.exists(config_file):
+            # Return default config if file doesn't exist
+            return {
+                'url_rewriting': {
+                    'enabled': False,
+                    'patterns': {}
+                }
+            }
+
+        try:
+            with open(config_file, 'r', encoding='utf-8') as f:
+                config = yaml.safe_load(f)
+                return config if config else {}
+        except Exception as e:
+            print(f"Warning: Could not load config file '{config_file}': {e}")
+            return {
+                'url_rewriting': {
+                    'enabled': False,
+                    'patterns': {}
+                }
+            }
+
+    def _rewrite_url(self, url: str, source_lang: str, target_lang: str) -> str:
+        """Rewrites internal URLs based on language configuration"""
+        # Check if URL rewriting is enabled
+        url_config = self.config.get('url_rewriting', {})
+        if not url_config.get('enabled', False):
+            return url
+
+        # Only rewrite internal links (starting with /)
+        if not url.startswith('/'):
+            return url
+
+        # Don't rewrite if it's likely an image (has image extension)
+        image_extensions = ('.jpg', '.jpeg', '.png', '.gif', '.svg', '.webp', '.bmp', '.ico')
+        if any(url.lower().endswith(ext) for ext in image_extensions):
+            return url
+
+        patterns = url_config.get('patterns', {})
+        source_prefix = patterns.get(source_lang, '')
+        target_prefix = patterns.get(target_lang, '')
+
+        # If source prefix exists and URL starts with it, remove it
+        if source_prefix and url.startswith(source_prefix):
+            url = url[len(source_prefix):]
+            # Ensure URL still starts with /
+            if not url.startswith('/'):
+                url = '/' + url
+
+        # Add target prefix
+        if target_prefix:
+            url = target_prefix + url
+
+        return url
 
     def parse_frontmatter(
         self, frontmatter: str, source_lang="de", target_lang="en"
@@ -413,8 +478,10 @@ class AdvancedMarkdownTranslator:
                 # Translate the link text
                 link_text = original['text']
                 translated_text = self.translate_text(link_text, source_lang, target_lang)
+                # Rewrite URL if configured
+                url = self._rewrite_url(original['url'], source_lang, target_lang)
                 # Reconstruct the link
-                restored_link = f"[{translated_text}]({original['url']})"
+                restored_link = f"[{translated_text}]({url})"
                 text = text.replace(placeholder, restored_link)
             else:
                 # Normal string replacement
@@ -431,7 +498,9 @@ class AdvancedMarkdownTranslator:
                     if isinstance(original, dict) and original.get('type') == 'link':
                         link_text = original['text']
                         translated_text = self.translate_text(link_text, source_lang, target_lang)
-                        restored_link = f"[{translated_text}]({original['url']})"
+                        # Rewrite URL if configured
+                        url = self._rewrite_url(original['url'], source_lang, target_lang)
+                        restored_link = f"[{translated_text}]({url})"
                         text = text.replace(found, restored_link)
                     else:
                         text = text.replace(found, original)
