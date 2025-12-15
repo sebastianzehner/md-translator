@@ -4,7 +4,7 @@ Markdown Translator - AI-powered translation tool for Markdown files
 Uses Tencent Hunyuan-MT-7B for high-quality translations while preserving formatting
 """
 
-__version__ = "1.2.2"
+__version__ = "1.2.3"
 __author__ = "Sebastian"
 __license__ = "MIT"
 
@@ -124,6 +124,20 @@ class AdvancedMarkdownTranslator:
 
         return url
 
+    def _preserve_punctuation(self, original_value: str, translated_value: str) -> str:
+        """Preserves punctuation pattern from original to translated value"""
+        # Common sentence-ending punctuation
+        punctuation = '.!?:;,'
+
+        # Check if original ends with punctuation
+        original_has_punctuation = original_value and original_value[-1] in punctuation
+
+        # If original has NO punctuation, remove any from translation
+        if not original_has_punctuation:
+            translated_value = translated_value.rstrip(punctuation)
+
+        return translated_value
+
     def parse_frontmatter(
         self, frontmatter: str, source_lang="de", target_lang="en"
     ) -> str:
@@ -174,8 +188,8 @@ class AdvancedMarkdownTranslator:
                         translated_value = self.translate_text(
                             clean_value, source_lang, target_lang
                         )
-                        # Remove trailing colon (common translation error)
-                        translated_value = translated_value.rstrip(':')
+                        # Preserve punctuation pattern from original
+                        translated_value = self._preserve_punctuation(clean_value, translated_value)
                         result_lines.append(
                             f"{indentation}{key}: {quote_char}{translated_value}{quote_char}"
                         )
@@ -183,8 +197,8 @@ class AdvancedMarkdownTranslator:
                         translated_value = self.translate_text(
                             value, source_lang, target_lang
                         )
-                        # Remove trailing colon (common translation error)
-                        translated_value = translated_value.rstrip(':')
+                        # Preserve punctuation pattern from original
+                        translated_value = self._preserve_punctuation(value, translated_value)
 
                         # If translated value contains colon, wrap in quotes for YAML safety
                         if ':' in translated_value:
