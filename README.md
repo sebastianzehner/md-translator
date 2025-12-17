@@ -2,7 +2,7 @@
 
 [![Version](https://img.shields.io/badge/version-1.2.3-blue.svg)](https://git.techlab.icu/sebastianzehner/md-translator)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
-[![Python](https://img.shields.io/badge/python-3.8+-brightgreen.svg)](https://www.python.org/)
+[![Python](https://img.shields.io/badge/python-3.12-brightgreen.svg)](https://www.python.org/)
 
 AI-powered Markdown translation tool using the **Tencent Hunyuan-MT-7B** model. Translates Markdown files while preserving formatting, code blocks, links, images, and front matter.
 
@@ -34,7 +34,7 @@ AI-powered Markdown translation tool using the **Tencent Hunyuan-MT-7B** model. 
 
 ## Requirements
 
-- Python 3.8+
+- Python 3.12
 - CUDA-capable GPU (recommended: 16GB+ VRAM)
 - Conda or pip for package management
 
@@ -149,7 +149,7 @@ When translating from German (`de`) to Spanish (`es`):
 
 ## Supported Languages
 
-The Hunyuan-MT-7B model supports **36 languages**, including:
+The Hunyuan-MT-7B model supports **38 languages**, including:
 
 - 🇩🇪 German (de)
 - 🇬🇧 English (en)
@@ -330,7 +330,29 @@ Contributions are welcome! Please feel free to submit issues or pull requests.
 
 ## License
 
-This project uses the Tencent Hunyuan-MT-7B model. Please refer to the [model's license](https://huggingface.co/tencent/Hunyuan-MT-7B) for usage terms.
+### md-translator Code
+
+This project (md-translator source code) is licensed under the **MIT License**.
+
+### Hunyuan-MT Model License
+
+**⚠️ Important Notice:**
+
+This tool uses the **Tencent Hunyuan-MT-7B** translation model, which is distributed under the [Tencent Hunyuan Community License Agreement](https://github.com/Tencent-Hunyuan/Hunyuan-MT?tab=License-1-ov-file).
+
+**Key restrictions of the Hunyuan-MT license:**
+
+- ❌ **Cannot be used in the European Union, United Kingdom, or South Korea**
+- ✅ Allowed for commercial and non-commercial use in all other territories
+- 📋 Users must comply with the Tencent Hunyuan Community License Agreement
+- 🔗 Full license: https://github.com/Tencent-Hunyuan/Hunyuan-MT?tab=License-1-ov-file
+
+**By using md-translator with the Hunyuan-MT-7B model, you agree to comply with both:**
+
+1. The MIT License (for the md-translator code)
+2. The Tencent Hunyuan Community License Agreement (for the translation model)
+
+If the territorial restrictions affect you, you may need to use a different translation model or service.
 
 ## Acknowledgments
 

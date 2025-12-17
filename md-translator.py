@@ -5,17 +5,18 @@ Uses Tencent Hunyuan-MT-7B for high-quality translations while preserving format
 """
 
 __version__ = "1.2.3"
-__author__ = "Sebastian"
+__author__ = "Sebastian Zehner"
 __license__ = "MIT"
 
-import re
 import os
-from typing import List, Tuple, Dict, Optional
-from transformers import AutoTokenizer, AutoModelForCausalLM
-import torch
+import re
 from dataclasses import dataclass
-import yaml
 from datetime import datetime
+from typing import Dict, List, Optional, Tuple
+
+import torch
+import yaml
+from transformers import AutoModelForCausalLM, AutoTokenizer
 
 
 @dataclass
@@ -29,7 +30,12 @@ class MarkdownSegment:
 
 
 class AdvancedMarkdownTranslator:
-    def __init__(self, model_name="tencent/Hunyuan-MT-7B", verbose=True, config_file="md-translator.config.yml"):
+    def __init__(
+        self,
+        model_name="tencent/Hunyuan-MT-7B",
+        verbose=True,
+        config_file="md-translator.config.yml",
+    ):
         if verbose:
             print(f"Loading translation model: {model_name}")
 
@@ -38,22 +44,22 @@ class AdvancedMarkdownTranslator:
             model_name,
             dtype=torch.float16,  # Use float16 to fit in GPU memory
             device_map="auto",
-            trust_remote_code=True
+            trust_remote_code=True,
         )
 
         if verbose:
             print(f"✓ Model loaded successfully")
             # Show device placement
-            if hasattr(self.model, 'hf_device_map'):
+            if hasattr(self.model, "hf_device_map"):
                 devices = set(self.model.hf_device_map.values())
-                if len(devices) == 1 and 'cpu' not in str(devices):
+                if len(devices) == 1 and "cpu" not in str(devices):
                     print(f"✓ Model fully loaded on GPU\n")
                 else:
                     print(f"⚠ Model distributed across: {devices}\n")
 
         # Load configuration
         self.config = self._load_config(config_file)
-        if verbose and self.config.get('url_rewriting', {}).get('enabled', False):
+        if verbose and self.config.get("url_rewriting", {}).get("enabled", False):
             print(f"✓ URL rewriting enabled\n")
 
         # Fields in front matter that should be translated
@@ -63,7 +69,7 @@ class AdvancedMarkdownTranslator:
             "description",
             "excerpt",
             "summary",
-            "alt",      # For cover.alt
+            "alt",  # For cover.alt
             "caption",  # For cover.caption
         ]
 
@@ -71,52 +77,51 @@ class AdvancedMarkdownTranslator:
         """Loads configuration from YAML file"""
         if not os.path.exists(config_file):
             # Return default config if file doesn't exist
-            return {
-                'url_rewriting': {
-                    'enabled': False,
-                    'patterns': {}
-                }
-            }
+            return {"url_rewriting": {"enabled": False, "patterns": {}}}
 
         try:
-            with open(config_file, 'r', encoding='utf-8') as f:
+            with open(config_file, "r", encoding="utf-8") as f:
                 config = yaml.safe_load(f)
                 return config if config else {}
         except Exception as e:
             print(f"Warning: Could not load config file '{config_file}': {e}")
-            return {
-                'url_rewriting': {
-                    'enabled': False,
-                    'patterns': {}
-                }
-            }
+            return {"url_rewriting": {"enabled": False, "patterns": {}}}
 
     def _rewrite_url(self, url: str, source_lang: str, target_lang: str) -> str:
         """Rewrites internal URLs based on language configuration"""
         # Check if URL rewriting is enabled
-        url_config = self.config.get('url_rewriting', {})
-        if not url_config.get('enabled', False):
+        url_config = self.config.get("url_rewriting", {})
+        if not url_config.get("enabled", False):
             return url
 
         # Only rewrite internal links (starting with /)
-        if not url.startswith('/'):
+        if not url.startswith("/"):
             return url
 
         # Don't rewrite if it's likely an image (has image extension)
-        image_extensions = ('.jpg', '.jpeg', '.png', '.gif', '.svg', '.webp', '.bmp', '.ico')
+        image_extensions = (
+            ".jpg",
+            ".jpeg",
+            ".png",
+            ".gif",
+            ".svg",
+            ".webp",
+            ".bmp",
+            ".ico",
+        )
         if any(url.lower().endswith(ext) for ext in image_extensions):
             return url
 
-        patterns = url_config.get('patterns', {})
-        source_prefix = patterns.get(source_lang, '')
-        target_prefix = patterns.get(target_lang, '')
+        patterns = url_config.get("patterns", {})
+        source_prefix = patterns.get(source_lang, "")
+        target_prefix = patterns.get(target_lang, "")
 
         # If source prefix exists and URL starts with it, remove it
         if source_prefix and url.startswith(source_prefix):
-            url = url[len(source_prefix):]
+            url = url[len(source_prefix) :]
             # Ensure URL still starts with /
-            if not url.startswith('/'):
-                url = '/' + url
+            if not url.startswith("/"):
+                url = "/" + url
 
         # Add target prefix
         if target_prefix:
@@ -127,7 +132,7 @@ class AdvancedMarkdownTranslator:
     def _preserve_punctuation(self, original_value: str, translated_value: str) -> str:
         """Preserves punctuation pattern from original to translated value"""
         # Common sentence-ending punctuation
-        punctuation = '.!?:;,'
+        punctuation = ".!?:;,"
 
         # Check if original ends with punctuation
         original_has_punctuation = original_value and original_value[-1] in punctuation
@@ -189,7 +194,9 @@ class AdvancedMarkdownTranslator:
                             clean_value, source_lang, target_lang
                         )
                         # Preserve punctuation pattern from original
-                        translated_value = self._preserve_punctuation(clean_value, translated_value)
+                        translated_value = self._preserve_punctuation(
+                            clean_value, translated_value
+                        )
                         result_lines.append(
                             f"{indentation}{key}: {quote_char}{translated_value}{quote_char}"
                         )
@@ -198,13 +205,19 @@ class AdvancedMarkdownTranslator:
                             value, source_lang, target_lang
                         )
                         # Preserve punctuation pattern from original
-                        translated_value = self._preserve_punctuation(value, translated_value)
+                        translated_value = self._preserve_punctuation(
+                            value, translated_value
+                        )
 
                         # If translated value contains colon, wrap in quotes for YAML safety
-                        if ':' in translated_value:
-                            result_lines.append(f'{indentation}{key}: "{translated_value}"')
+                        if ":" in translated_value:
+                            result_lines.append(
+                                f'{indentation}{key}: "{translated_value}"'
+                            )
                         else:
-                            result_lines.append(f"{indentation}{key}: {translated_value}")
+                            result_lines.append(
+                                f"{indentation}{key}: {translated_value}"
+                            )
                 else:
                     # Keep line unchanged
                     result_lines.append(line)
@@ -412,7 +425,9 @@ class AdvancedMarkdownTranslator:
         """Parses a paragraph"""
         return [MarkdownSegment(type="paragraph", content=text, translate=True)]
 
-    def _translate_table(self, table_content: str, source_lang: str, target_lang: str) -> str:
+    def _translate_table(
+        self, table_content: str, source_lang: str, target_lang: str
+    ) -> str:
         """Translates a Markdown table while preserving structure"""
         lines = table_content.split("\n")
         translated_lines = []
@@ -422,7 +437,7 @@ class AdvancedMarkdownTranslator:
             cells = line.split("|")
 
             # Check if this is a separator line (contains only -, |, :, and spaces)
-            if idx == 1 and re.match(r'^[\s|:\-]+$', line):
+            if idx == 1 and re.match(r"^[\s|:\-]+$", line):
                 # This is the table separator - keep as is
                 translated_lines.append(line)
                 continue
@@ -433,10 +448,18 @@ class AdvancedMarkdownTranslator:
                 cell_content = cell.strip()
                 if cell_content:
                     # Cell has content - translate it
-                    protected_text, protected_elements = self.protect_inline_elements(cell_content)
-                    translated = self.translate_text(protected_text, source_lang, target_lang)
-                    translated = self.fix_markdown_syntax(translated, protected_elements)
-                    translated = self.restore_inline_elements(translated, protected_elements, source_lang, target_lang)
+                    protected_text, protected_elements = self.protect_inline_elements(
+                        cell_content
+                    )
+                    translated = self.translate_text(
+                        protected_text, source_lang, target_lang
+                    )
+                    translated = self.fix_markdown_syntax(
+                        translated, protected_elements
+                    )
+                    translated = self.restore_inline_elements(
+                        translated, protected_elements, source_lang, target_lang
+                    )
                     translated = self.fix_image_syntax(translated)
                     translated_cells.append(f" {translated} ")
                 else:
@@ -482,9 +505,9 @@ class AdvancedMarkdownTranslator:
             link_placeholder = f"__LINK{counter[0]}__"
             # Store both the link text and URL for later translation
             protected[link_placeholder] = {
-                'type': 'link',
-                'text': link_text,
-                'url': url
+                "type": "link",
+                "text": link_text,
+                "url": url,
             }
             counter[0] += 1
             return link_placeholder
@@ -511,17 +534,25 @@ class AdvancedMarkdownTranslator:
 
         return text, protected
 
-    def restore_inline_elements(self, text: str, protected: Dict[str, str], source_lang: str = "de", target_lang: str = "en") -> str:
+    def restore_inline_elements(
+        self,
+        text: str,
+        protected: Dict[str, str],
+        source_lang: str = "de",
+        target_lang: str = "en",
+    ) -> str:
         """Restores protected inline elements, translating link texts"""
         # Direct replacement - handle links specially
         for placeholder, original in protected.items():
             # Check if this is a link object (dict with 'type': 'link')
-            if isinstance(original, dict) and original.get('type') == 'link':
+            if isinstance(original, dict) and original.get("type") == "link":
                 # Translate the link text
-                link_text = original['text']
-                translated_text = self.translate_text(link_text, source_lang, target_lang)
+                link_text = original["text"]
+                translated_text = self.translate_text(
+                    link_text, source_lang, target_lang
+                )
                 # Rewrite URL if configured
-                url = self._rewrite_url(original['url'], source_lang, target_lang)
+                url = self._rewrite_url(original["url"], source_lang, target_lang)
                 # Reconstruct the link
                 restored_link = f"[{translated_text}]({url})"
                 text = text.replace(placeholder, restored_link)
@@ -531,17 +562,27 @@ class AdvancedMarkdownTranslator:
 
         # Robust restoration with regex (in case placeholders were slightly modified)
         # Search for remaining placeholders and replace them
-        for placeholder_type in ["__IMGURL", "__LINK", "__INLINECODE", "__HTML", "__FOOTNOTE"]:
+        for placeholder_type in [
+            "__IMGURL",
+            "__LINK",
+            "__INLINECODE",
+            "__HTML",
+            "__FOOTNOTE",
+        ]:
             pattern = re.escape(placeholder_type) + r"\d+__"
             remaining = re.findall(pattern, text)
             for found in remaining:
                 if found in protected:
                     original = protected[found]
-                    if isinstance(original, dict) and original.get('type') == 'link':
-                        link_text = original['text']
-                        translated_text = self.translate_text(link_text, source_lang, target_lang)
+                    if isinstance(original, dict) and original.get("type") == "link":
+                        link_text = original["text"]
+                        translated_text = self.translate_text(
+                            link_text, source_lang, target_lang
+                        )
                         # Rewrite URL if configured
-                        url = self._rewrite_url(original['url'], source_lang, target_lang)
+                        url = self._rewrite_url(
+                            original["url"], source_lang, target_lang
+                        )
                         restored_link = f"[{translated_text}]({url})"
                         text = text.replace(found, restored_link)
                     else:
@@ -552,14 +593,14 @@ class AdvancedMarkdownTranslator:
     def fix_markdown_syntax(self, text: str, protected: Dict[str, str] = None) -> str:
         """Fixes common Markdown syntax issues after translation"""
         # 1. Remove spaces between ] and ( in links/images
-        text = re.sub(r'\]\s+\(', '](', text)
+        text = re.sub(r"\]\s+\(", "](", text)
 
         # 2. Add missing ! before [...](__IMGURL...__)
-        text = re.sub(r'(?<!\!)\[([^\]]+)\]\((__IMGURL\d+__)\)', r'![\1](\2)', text)
+        text = re.sub(r"(?<!\!)\[([^\]]+)\]\((__IMGURL\d+__)\)", r"![\1](\2)", text)
 
         # 3. Ensure placeholders are correctly formatted
         # In case the LLM inserted spaces into placeholders
-        text = re.sub(r'__\s*([A-Z]+)\s*(\d+)\s*__', r'__\1\2__', text)
+        text = re.sub(r"__\s*([A-Z]+)\s*(\d+)\s*__", r"__\1\2__", text)
 
         return text
 
@@ -567,8 +608,8 @@ class AdvancedMarkdownTranslator:
         """Adds missing ! before image links (after placeholder restoration)"""
         # Find all [alt](url) patterns that point to image files
         # Common image extensions: .jpg, .jpeg, .png, .gif, .svg, .webp
-        pattern = r'(?<!\!)\[([^\]]+)\]\(([^\)]+\.(?:jpg|jpeg|png|gif|svg|webp|JPG|JPEG|PNG|GIF|SVG|WEBP))\)'
-        text = re.sub(pattern, r'![\1](\2)', text)
+        pattern = r"(?<!\!)\[([^\]]+)\]\(([^\)]+\.(?:jpg|jpeg|png|gif|svg|webp|JPG|JPEG|PNG|GIF|SVG|WEBP))\)"
+        text = re.sub(pattern, r"![\1](\2)", text)
         return text
 
     def translate_text(self, text: str, source_lang="de", target_lang="en") -> str:
@@ -646,7 +687,9 @@ class AdvancedMarkdownTranslator:
         translated = self.fix_markdown_syntax(translated, protected_elements)
 
         # Restore inline elements
-        translated = self.restore_inline_elements(translated, protected_elements, source_lang, target_lang)
+        translated = self.restore_inline_elements(
+            translated, protected_elements, source_lang, target_lang
+        )
 
         # Fix image syntax (AFTER restoration)
         translated = self.fix_image_syntax(translated)
@@ -714,9 +757,7 @@ Output files are automatically named (e.g. blogpost.de.md → blogpost.en.md).
         """,
     )
 
-    parser.add_argument(
-        "input_file", help="Input Markdown file (e.g. blogpost.de.md)"
-    )
+    parser.add_argument("input_file", help="Input Markdown file (e.g. blogpost.de.md)")
 
     parser.add_argument(
         "-l",
@@ -769,5 +810,8 @@ Output files are automatically named (e.g. blogpost.de.md → blogpost.en.md).
 
         # Translate
         translator.translate_markdown_file(
-            args.input_file, output_file, source_lang=source_lang, target_lang=target_lang
+            args.input_file,
+            output_file,
+            source_lang=source_lang,
+            target_lang=target_lang,
         )
