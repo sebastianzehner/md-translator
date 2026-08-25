@@ -1,5 +1,10 @@
 # Markdown Translator
 
+> [!NOTE]
+> As of August 2026, no longer in active use by the author. Blog
+> translations are now done with a local LLM (Pi agent + Qwen3.8-27B).
+> The tool remains available as-is under the MIT license.
+
 [![Version](https://img.shields.io/badge/version-1.2.3-blue.svg)](https://git.techlab.icu/sebastianzehner/md-translator)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.12-brightgreen.svg)](https://www.python.org/)
